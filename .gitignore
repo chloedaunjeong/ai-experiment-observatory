@@ -1,0 +1,14 @@
+# Raw data and MLflow state stay local. The manifest (hash, row counts) is committed instead.
+data/raw/
+data/snapshot/*.csv
+mlflow.db
+mlruns/
+mlartifacts/
+outputs/
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
