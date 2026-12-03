@@ -19,3 +19,6 @@ The code currently keeps "unknown" as its own category. Look at the data and dec
 
 ## D6. (yours) Main metric and the quality gate threshold
 Draft: recall on the "yes" class of at least 0.60 on validation. Write why accuracy misleads here, and what precision you accept in exchange.
+
+## D7. Price compute as if it ran on AWS m5.large, and label it an estimate
+Why: the project runs on a laptop, so there is no real bill, but cost is what a customer's ML lead and a sponsor ask about. Pricing wall-clock time at one public on-demand rate (USD 0.096/h, us-east-1, checked Dec 3, 2026) gives a consistent, explainable number. Given up: a real cloud bill, GPU metrics, queue and idle time, which are listed under Future work. The budget (USD 0.05 for the experiment set) is a placeholder: set your own and say why.
