@@ -15,7 +15,7 @@ A retail bank's ML team runs dozens of experiments for its call-campaign model. 
 | Layer | What is measured | Where |
 | --- | --- | --- |
 | Compute | CPU time and %, peak memory, training and inference time, model and data size, estimated cost | `observatory/sysmetrics.py`, `observatory/costs.py` |
-| Network | Request latency and payload size | serving (milestone 3) |
+| Network | Per-request DNS, TCP connect, TLS handshake, time to first byte and transfer time; p50 / p95; error and timeout rate; throughput | `observatory/nettiming.py`, `scripts/04_network_probe.py` |
 | Platform / runtime | MLflow tracking, FastAPI service | `observatory/train.py`, serving |
 | Data | Dataset SHA-256, manifest, fixed split | `observatory/data.py` |
 | AI / ML | Precision, recall, F1, ROC AUC, PR AUC, leakage flag; experiment status (baseline, candidates, best F1, failed runs, error analysis, model selection) | `observatory/train.py`, `observatory/leakage.py`, `observatory/status.py` |
@@ -27,12 +27,13 @@ A retail bank's ML team runs dozens of experiments for its call-campaign model. 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pytest                                     # 10 tests on a synthetic stand-in table
+pytest                                     # 14 tests on a synthetic stand-in table and a local test server
 python scripts/01_get_data.py              # download UCI file, freeze snapshot, split
 python scripts/02_run_experiments.py --first-three
 python scripts/02_run_experiments.py --grid
 python scripts/02_run_experiments.py --leakage
 python scripts/03_compare_runs.py          # table of all runs -> outputs/runs.csv
+python scripts/04_network_probe.py --n 10  # network timing for UCI and the Claude API host
 mlflow ui --backend-store-uri sqlite:///mlflow.db   # open http://127.0.0.1:5000
 ```
 
@@ -65,6 +66,25 @@ Measured for every run, on the laptop that ran it:
 
 **All costs are estimates.** Nothing here ran in the cloud. Each run is priced as if it ran on one **AWS m5.large on-demand instance (us-east-1, Linux, USD 0.096 per hour, checked Dec 3, 2026)**. The rate and the budget are set in `observatory/config.py`. The inference test cost covers scoring the validation set. Claude API cost is logged separately by the usage logger in milestone 4.
 
+## Network layer: where does the time go?
+
+When an AI call is slow, the first question is whether the slow part is the network, the server or the model. Every outbound request the pipeline makes is split into the hops a network engineer checks:
+
+| Hop | What it tells you |
+| --- | --- |
+| DNS lookup | Name resolution. Slow or failing DNS is a common, easy-to-miss cause |
+| TCP connect | Round trip to the server (or to the proxy). Roughly the path latency |
+| TLS handshake | Certificate exchange and key setup. About one to two more round trips |
+| Time to first byte | Server and model work after the request arrives. For an AI API this is usually the biggest part |
+| Transfer | Download time and throughput for the response body |
+
+- The UCI dataset download is timed this way, and its line is printed by `scripts/01_get_data.py`.
+- `scripts/04_network_probe.py` sends N requests each to the UCI host and the Claude API host. Add `--local` for the serving endpoint. It prints p50 / p95 / max per hop, the error and timeout rate, and the slowest hop. The Claude API probe sends no key, so a 401 reply is expected and nothing is billed.
+- Every request is written to `outputs/events/network.jsonl` with an `event_id`, ready for Splunk. Each probe's summary goes to a separate MLflow experiment, `network-probes`, so it never changes the model run counts.
+- Query strings and passwords are removed from logged URLs, because they can hold secrets.
+
+**Limits.** These are measurements from one laptop on one network at one moment. DNS may come from the OS cache. Behind a corporate proxy, the TCP and TLS times describe the hop to the proxy, not to the server.
+
 ## Future work
 
 These need real cloud or GPU infrastructure, so they are out of scope for a laptop build:
@@ -73,6 +93,7 @@ These need real cloud or GPU infrastructure, so they are out of scope for a lapt
 - Cloud compute hours and the real bill, compared with these estimates
 - Queue time (waiting for capacity) and idle resource time
 - Running the same pipeline on AWS (SageMaker or EC2), Azure ML and Google Cloud Vertex AI, and comparing cost and setup
+- Network: hop-by-hop path monitoring from several locations (the approach of Cisco ThousandEyes), exporting network events to Splunk and Cisco observability tools, and the interconnect needs of distributed GPU training
 
 ## Results
 

@@ -8,7 +8,6 @@ from __future__ import annotations
 import hashlib
 import io
 import json
-import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from . import config
+from . import config, nettiming
 
 MANIFEST_PATH = config.SNAPSHOT_DIR / "manifest.json"
 SNAPSHOT_CSV = config.SNAPSHOT_DIR / config.CSV_NAME
@@ -53,8 +52,15 @@ def download(url: str = config.UCI_ZIP_URL) -> Path:
         print(f"Already downloaded: {out}")
         return out
     print(f"Downloading {url}")
-    with urllib.request.urlopen(url, timeout=120) as resp:
-        blob = resp.read()
+    timing, blob = nettiming.timed_request(url, purpose="dataset download", timeout=120)
+    nettiming.log_event(timing)
+    if timing["error"] or timing["status_code"] != 200:
+        raise RuntimeError(f"Download failed: status {timing['status_code']}, {timing['error']}")
+    print(
+        "Network: "
+        + ", ".join(f"{p} {timing[p]}" for p in nettiming.PHASES if timing[p] is not None)
+        + f", {timing['bytes'] / 2**20:.2f} MB at {timing.get('throughput_mbps')} Mbit/s"
+    )
     csv_bytes = _find_csv_in_zip(blob, config.CSV_NAME)
     if csv_bytes is None:
         raise FileNotFoundError(f"{config.CSV_NAME} not found inside {url}")
