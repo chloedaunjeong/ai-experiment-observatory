@@ -1,7 +1,7 @@
-"""Compute layer: sample this process's CPU and memory while a model trains.
+"""Compute layer: measure this process's CPU and memory while a model trains.
 
-Limit to state in the README: on a laptop, CPU % for the process is reliable,
-but the machine is also running other things, so treat numbers as indicative.
+Limit to state in the README: on a laptop, per-process numbers are reliable,
+but the machine is also running other things, so treat them as indicative.
 """
 from __future__ import annotations
 
@@ -28,6 +28,9 @@ class ResourceSampler:
             self._rss.append(self._proc.memory_info().rss)
 
     def __enter__(self):
+        self._rss_start = self._proc.memory_info().rss
+        times = self._proc.cpu_times()
+        self._cpu_start = times.user + times.system
         self._t0 = time.perf_counter()
         self._thread.start()
         return self
@@ -36,14 +39,21 @@ class ResourceSampler:
         self._stop.set()
         self._thread.join()
         self.duration_s = time.perf_counter() - self._t0
+        times = self._proc.cpu_times()
+        self.cpu_time_s = times.user + times.system - self._cpu_start
 
     def summary(self) -> dict[str, float]:
         cpu = self._cpu or [0.0]
         rss = self._rss or [self._proc.memory_info().rss]
+        peak = max(rss)
         return {
             "train_duration_s": round(self.duration_s, 3),
+            # CPU seconds used by this process (user + system), all cores together.
+            "cpu_time_s": round(self.cpu_time_s, 3),
+            # 100% = one core fully busy; above 100% means several cores.
             "cpu_percent_avg": round(sum(cpu) / len(cpu), 1),
             "cpu_percent_max": round(max(cpu), 1),
-            "memory_rss_peak_mb": round(max(rss) / 2**20, 1),
+            "memory_rss_peak_mb": round(peak / 2**20, 1),
+            "memory_rss_delta_mb": round((peak - self._rss_start) / 2**20, 1),
             "cpu_count_logical": psutil.cpu_count(logical=True),
         }

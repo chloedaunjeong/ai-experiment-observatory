@@ -54,3 +54,30 @@ def test_preprocessing_ignores_validation_rows(project):
     prep = build_preprocessor(X_tr).fit(X_tr)
     scaler = prep.named_transformers_["num"]
     assert scaler.mean_[0] == pytest.approx(X_tr["age"].mean())
+
+
+def test_run_logs_compute_storage_and_cost(project):
+    from observatory.train import run_experiment
+
+    r = run_experiment("logistic_regression", {"C": 1.0})
+    assert r["failed"] is False
+    assert r["cpu_time_s"] >= 0 and r["train_duration_s"] > 0
+    assert r["model_size_mb"] > 0 and r["dataset_size_mb"] > 0
+    assert r["inference_rows"] > 0
+    assert r["est_cost_usd"] == pytest.approx(r["est_train_cost_usd"] + r["est_inference_cost_usd"], abs=1e-7)
+
+
+def test_failed_run_is_recorded_not_raised(project):
+    import mlflow
+
+    from observatory import config
+    from observatory.train import run_experiment
+
+    bad = run_experiment("logistic_regression", {"C": -1.0})  # invalid: C must be > 0
+    good = run_experiment("logistic_regression", {"C": 1.0})
+    assert bad["failed"] is True and "C" in bad["error"]
+    assert good["failed"] is False
+    mlflow.set_tracking_uri(config.tracking_uri())
+    runs = mlflow.search_runs(experiment_names=[config.EXPERIMENT_NAME])
+    assert sorted(runs["status"]) == ["FAILED", "FINISHED"]
+    assert runs["metrics.run_failed"].sum() == 1

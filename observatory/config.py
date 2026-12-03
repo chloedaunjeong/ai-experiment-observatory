@@ -30,3 +30,18 @@ EXPERIMENT_NAME = "bank-marketing-call-campaign"
 def tracking_uri() -> str:
     """MLflow store. Defaults to a local SQLite file so runs survive restarts."""
     return os.environ.get("MLFLOW_TRACKING_URI") or f"sqlite:///{ROOT / 'mlflow.db'}"
+
+
+# --- Compute cost estimate -------------------------------------------------
+# This project runs on a laptop, so there is no real cloud bill. To talk about
+# cost the way a customer would, every run is priced AS IF it ran on one
+# reference cloud instance. These are ESTIMATES, labelled as such everywhere.
+# Check the current price on the AWS EC2 on-demand pricing page and update it here.
+COST_REFERENCE = {
+    "instance": "AWS m5.large (2 vCPU, 8 GiB), Linux, on-demand, us-east-1",
+    "usd_per_hour": 0.096,
+    "price_checked": "2026-12-03",
+    "label": "estimate",
+}
+# Compute budget for the whole experiment set (estimate, USD).
+COMPUTE_BUDGET_USD = 0.05
