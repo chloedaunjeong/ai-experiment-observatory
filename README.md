@@ -85,15 +85,29 @@ When an AI call is slow, the first question is whether the slow part is the netw
 
 **Limits.** These are measurements from one laptop on one network at one moment. DNS may come from the OS cache. Behind a corporate proxy, the TCP and TLS times describe the hop to the proxy, not to the server.
 
-## Future work
+## Future work and integrations
 
-These need real cloud or GPU infrastructure, so they are out of scope for a laptop build:
+**None of this is built yet**, except where marked "built". The laptop build covers what one machine can honestly measure. These are the next steps, grouped by layer. **First priority** items cover Cisco, observability and the major clouds.
 
-- GPU utilization and GPU memory
-- Cloud compute hours and the real bill, compared with these estimates
-- Queue time (waiting for capacity) and idle resource time
-- Running the same pipeline on AWS (SageMaker or EC2), Azure ML and Google Cloud Vertex AI, and comparing cost and setup
-- Network: hop-by-hop path monitoring from several locations (the approach of Cisco ThousandEyes), exporting network events to Splunk and Cisco observability tools, and the interconnect needs of distributed GPU training
+| Layer | Integration | What it would add | Status |
+| --- | --- | --- | --- |
+| Network | **Cisco ThousandEyes** (first priority) | Hop-by-hop path monitoring from several locations, extending the timing in `observatory/nettiming.py` | Not built |
+| Network | Cisco Nexus Dashboard / Intersight | Visibility into the data center network and servers that AI training runs on, including the interconnect needs of distributed GPU training | Not built |
+| Observability | **Splunk** (first priority) | Events are already written as JSONL with an `event_id`, ready for Splunk; next is sending them over HTTP Event Collector and building the dashboard | Event export built; sending and dashboard not built |
+| Observability | **OpenTelemetry** (first priority) | Standard traces and metrics for the serving API and Claude calls, so any backend can read them | Not built |
+| Observability | Prometheus with Grafana, Datadog | Alternative metric stores and dashboards | Not built |
+| Experiment tracking (AI/ML) | MLflow | Run tracking, parameters, metrics and models | **Built** |
+| Experiment tracking (AI/ML) | **Amazon SageMaker, Azure ML** (first priority), Google Vertex AI | Run the same pipeline in each cloud and compare cost and setup | Not built |
+| Experiment tracking (AI/ML) | Weights & Biases, Databricks | Other common trackers | Not built |
+| Compute and orchestration | Kubernetes with Kubeflow, Ray, Airflow | Scheduled and distributed training; queue time and idle resource time | Not built |
+| Compute and orchestration | NVIDIA DCGM | GPU utilization and GPU memory | Not built |
+| Compute and orchestration | Cloud billing | Real cloud compute hours and bill, compared with the estimates here | Not built |
+| Data | Snowflake, BigQuery, S3 / Azure Blob | Read the dataset from a warehouse or object storage instead of a local file | Not built |
+| Data | Great Expectations | Data quality checks before each run | Not built |
+| Model governance | Model registry (MLflow or SageMaker) | Promote the selected model through stages with an audit trail | Not built |
+| Model governance | Evidently AI, model cards | Drift monitoring after release, and a one-page record of what the model is for and its limits | Not built |
+| Alerts and reporting | Slack, Microsoft Teams, Webex | Alert when a run fails or recall drops below the gate | Not built |
+| Alerts and reporting | Power BI, Tableau | Reports for business owners | Not built |
 
 ## Results
 
