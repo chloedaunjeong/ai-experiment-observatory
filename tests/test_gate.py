@@ -49,8 +49,11 @@ def test_failed_gate_when_threshold_not_met(project):
 
 def test_data_source_label():
     assert gate.data_source({"source": "synthetic test fixture"}) == "synthetic"
-    assert gate.data_source({"source": "/x.csv", "rows": 41188, "file": config.CSV_NAME}) == "uci"
-    assert gate.data_source({"source": "/x.csv", "rows": 1200, "file": config.CSV_NAME}) == "unverified"
+    real = {"source": "/x.csv", "rows": 41188, "file": config.CSV_NAME}
+    assert gate.data_source({**real, "sha256": config.UCI_SHA256}) == "uci"
+    # Same row count and file name, different contents: not the UCI file.
+    assert gate.data_source({**real, "sha256": "0" * 64}) == "unverified"
+    assert gate.data_source(real) == "unverified"  # no hash recorded
 
 
 def test_rule_a_prefers_best_f1_among_runs_that_pass():

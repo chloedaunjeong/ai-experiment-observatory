@@ -152,7 +152,7 @@ When an AI call is slow, the first question is whether the slow part is the netw
 | DNS lookup | Name resolution. Slow or failing DNS is a common, easy-to-miss cause |
 | TCP connect | Round trip to the server (or to the proxy). Roughly the path latency |
 | TLS handshake | Certificate exchange and key setup. About one to two more round trips |
-| Time to first byte | Server and model work after the request arrives. For an AI API this is usually the biggest part |
+| Time to first byte | Server work after the request arrives. For an authenticated AI API call this includes model inference and is usually the biggest part; for the unauthenticated probe it is only the time to reject the request |
 | Transfer | Download time and throughput for the response body |
 
 - The UCI dataset download is timed this way, and its line is printed by `scripts/01_get_data.py`.
@@ -201,7 +201,7 @@ Each step lists what to run and what it should show. Screenshots will be added o
 
 ## Results
 
-First real runs on the UCI data, Dec 4, 2026, on one laptop. Every number below comes from `outputs/` and MLflow; none is estimated except cost.
+First real runs on the UCI data, Dec 4, 2026, on one laptop. Every number below comes from `outputs/` and MLflow; none is estimated except cost. The gate, error analysis and final test reports are committed for inspection: [quality_gate.json](outputs/quality_gate.json), [error_analysis.json](outputs/error_analysis.json), [final_test_metrics.json](outputs/final_test_metrics.json). The dataset CSV and the MLflow database stay local.
 
 **Recommended candidate: Random Forest** (`class_weight="balanced_subsample"`, `max_depth=6`, 200 trees; run `a4a3b9049980`).
 
@@ -222,7 +222,7 @@ First real runs on the UCI data, Dec 4, 2026, on one laptop. Every number below 
 
 **Compute (estimated).** 16 runs, 0 failed. 57 s of CPU time in total, 424 MB peak memory, about USD 0.0004 if priced on AWS m5.large, 0.86% of the placeholder budget. 3 of the 16 runs are repeats, because `--first-three` and `--grid` overlap.
 
-**Network (median per request).** UCI host: 216 ms in total, with 102 ms of it time to first byte. Claude API host: 190 ms in total, with 141 ms time to first byte, so the server, not the path, is the largest part. The first 2 of 13 UCI requests failed certificate verification on this Mac's Python; they are kept in the log.
+**Network (median per request).** UCI host: 216 ms in total, with 102 ms of it time to first byte. Claude API host: 190 ms in total, with 141 ms time to first byte. The probe sends no key, so this is the time to get back a 401 for an unauthenticated request. It shows the network path and the API's front door, not model inference latency, which needs an authenticated call (milestone 4). The first 2 of 13 UCI requests failed certificate verification on this Mac's Python; they are kept in the log.
 
 **Limits.** One split, one seed, one laptop. The test split was used once, after selection. The 0.60 threshold is still a draft, and the pick clears it by 0.0006, so a different seed could flip the gate.
 
