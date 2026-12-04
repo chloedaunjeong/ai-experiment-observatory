@@ -42,12 +42,13 @@ flowchart LR
 | Built now | In progress | Planned |
 | --- | --- | --- |
 | Data snapshot, fixed split and hash check | First real runs on the UCI data (on a laptop) | FastAPI serving with latency and error logging (milestone 3) |
-| MLflow run tracking; failed runs kept, not hidden | Error analysis (milestone 2) | Claude API usage logger (milestone 4) |
-| Leakage check | Quality gate and its threshold (milestone 2) | Splunk dashboard (milestone 5) |
+| MLflow run tracking; failed runs kept, not hidden | First real runs, gate and error analysis on the UCI data | Claude API usage logger (milestone 4) |
+| Leakage check | Final gate threshold (decision D6) | Splunk dashboard (milestone 5) |
 | Compute monitoring with estimated cost | Results and demo video | Quality gate result sent to AI DeliveryGuard (Jan 2027) |
 | Experiment status block (this README) | | Integrations listed under future work |
 | Network timing and probe script | | |
-| Splunk-ready JSONL events; 14 tests | | |
+| Splunk-ready JSONL events; 17 tests | | |
+| Selection, error analysis and quality gate script (tested on synthetic data only) | | |
 
 ## Layers covered
 
@@ -61,18 +62,27 @@ flowchart LR
 | Application / API | Endpoint errors and latency; Claude API tokens, cost, latency | milestones 3 and 4 |
 | Customer interface | Splunk dashboard | milestone 5 |
 
+## Documents
+
+- [docs/data.md](docs/data.md): the snapshot, manifest and feature rules
+- [docs/run-plan.md](docs/run-plan.md): models, metrics, the quality gate and why
+- [docs/architecture.md](docs/architecture.md): components, events and the demo chain with AI DeliveryGuard
+- [DECISIONS.md](DECISIONS.md): the decision log
+- [demo/](demo/) and [splunk/](splunk/): placeholders until real runs exist
+
 ## Run it
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pytest                                     # 14 tests on a synthetic stand-in table and a local test server
+pytest                                     # 17 tests on a synthetic stand-in table and a local test server
 python scripts/01_get_data.py              # download UCI file, freeze snapshot, split
 python scripts/02_run_experiments.py --first-three
 python scripts/02_run_experiments.py --grid
 python scripts/02_run_experiments.py --leakage
 python scripts/03_compare_runs.py          # table of all runs -> outputs/runs.csv
 python scripts/04_network_probe.py --n 10  # network timing for UCI and the Claude API host
+python scripts/05_quality_gate.py          # pick a candidate, check the gate, error analysis
 mlflow ui --backend-store-uri sqlite:///mlflow.db   # open http://127.0.0.1:5000
 ```
 
@@ -157,9 +167,22 @@ When an AI call is slow, the first question is whether the slow part is the netw
 | Alerts and reporting | Slack, Microsoft Teams, Webex | Alert when a run fails or recall drops below the gate | Not built |
 | Alerts and reporting | Power BI, Tableau | Reports for business owners | Not built |
 
+## Walkthrough
+
+Each step lists what to run and what it should show. Screenshots will be added only from real runs; until then each one is marked **[screenshot pending]**.
+
+1. **Set up and test.** Create the venv, install the requirements, run `pytest`. Expect 17 tests to pass. They use a synthetic table, never the real data.
+2. **Freeze the data.** Run `python scripts/01_get_data.py`. It prints the download timing by hop, writes `data/snapshot/manifest.json` with the file's SHA-256, and makes the split. Commit the manifest. **[screenshot pending: manifest]**
+3. **Run the experiments.** Run `02_run_experiments.py` with `--first-three`, then `--grid`, then `--leakage`. Each run prints recall, ROC AUC, time and estimated cost. The leakage run should print `LEAKAGE FLAG`.
+4. **Compare runs.** Run `python scripts/03_compare_runs.py`. It refreshes the status block at the top of this README. Then run `mlflow ui --backend-store-uri sqlite:///mlflow.db` and compare runs at http://127.0.0.1:5000. **[screenshot pending: MLflow comparison]**
+5. **Check the gate.** Run `python scripts/05_quality_gate.py`. It prints the candidate table and the recommended candidate, with its real recall against the threshold and pass or fail. It also shows the weakest segments, and writes `outputs/quality_gate.json`. **[screenshot pending: gate output]**
+6. **Network timing.** Run `python scripts/04_network_probe.py --n 10` to get p50 and p95 per hop.
+7. **Splunk.** Upload `outputs/events/*.jsonl` and build the views in [splunk/](splunk/). **[screenshot pending: dashboard]**
+8. **AI DeliveryGuard.** Point DeliveryGuard at `outputs/quality_gate.json` (see [docs/architecture.md](docs/architecture.md)) and show how the milestone and launch status change. **[demo pending]**
+
 ## Results
 
-_To be filled in from real runs. Nothing here is estimated._
+_To be filled in from real runs. Nothing here is estimated or invented. Once the first runs exist, this section will state the recommended candidate, its actual validation recall against the agreed threshold, whether the gate passed, the weakest segments from the error analysis, and the limits. For example: "The recommended candidate reached recall X against the agreed 0.60, so the gate failed."_
 
 ## Data and security
 

@@ -45,3 +45,14 @@ COST_REFERENCE = {
 }
 # Compute budget for the whole experiment set (estimate, USD).
 COMPUTE_BUDGET_USD = 0.05
+
+# --- Quality gate ------------------------------------------------------------
+# The gate checks the recommended candidate (best validation F1 among honest
+# runs) against one agreed bar. 0.60 is an ILLUSTRATIVE DRAFT: set the real value
+# after the first validation runs and record why in DECISIONS.md (D6).
+QUALITY_GATE = {
+    "metric": "val_recall",
+    "threshold": 0.60,
+    "threshold_status": "illustrative draft (decision D6 pending)",
+    "selection_rule": "highest validation F1 among finished runs without leakage, baseline included",
+}
