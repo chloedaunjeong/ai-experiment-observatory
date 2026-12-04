@@ -7,3 +7,4 @@ cloudpickle>=3.0
 pytest>=8.0
 # Added in later milestones (serving, Claude API logger, Splunk exporter):
 # fastapi, uvicorn, httpx, anthropic, python-dotenv
+fastapi[standard]

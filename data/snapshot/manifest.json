@@ -1,0 +1,45 @@
+{
+  "dataset": "UCI Bank Marketing (bank-additional-full)",
+  "source": "https://archive.ics.uci.edu/static/public/222/bank+marketing.zip",
+  "license": "CC BY 4.0",
+  "citation": "Moro, S., Rita, P., & Cortez, P. (2014). Bank Marketing. UCI Machine Learning Repository. https://doi.org/10.24432/C5K306",
+  "file": "bank-additional-full.csv",
+  "sha256": "74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8",
+  "rows": 41188,
+  "columns": [
+    "age",
+    "job",
+    "marital",
+    "education",
+    "default",
+    "housing",
+    "loan",
+    "contact",
+    "month",
+    "day_of_week",
+    "duration",
+    "campaign",
+    "pdays",
+    "previous",
+    "poutcome",
+    "emp.var.rate",
+    "cons.price.idx",
+    "cons.conf.idx",
+    "euribor3m",
+    "nr.employed",
+    "y"
+  ],
+  "target": "y",
+  "positive_rate": 0.1127,
+  "leaky_features": [
+    "duration"
+  ],
+  "frozen_at_utc": "2026-12-04T03:26:27+00:00",
+  "split_policy": "stratified-random-70-15-15-seed42",
+  "split_counts": {
+    "train": 28830,
+    "validation": 6179,
+    "test": 6179
+  },
+  "split_sha256": "4935983c9c3cf8d32bd2efca7145a29c5bfe100c74a4e8ab6d3ebb161ac1f992"
+}
