@@ -10,6 +10,45 @@ _No real runs yet. This block is rewritten automatically by `scripts/03_compare_
 
 A retail bank's ML team runs dozens of experiments for its call-campaign model. Results live in notebooks, nobody can reproduce last month's best run, nobody knows what each run costs in compute, and the Claude API bill is a mystery. This project puts every layer of that work, from compute to the dashboard the ML lead uses, into one place.
 
+**What it does, and what it doesn't.** The Observatory compares models and makes their quality, compute cost, network and API behavior visible in one place. It gives the evidence for a model choice. It does not decide on its own which model ships: that also needs governance (model registry, model cards, drift monitoring), deployment readiness and business approval. Those are listed under future work, and the business side is covered by the companion project, [AI DeliveryGuard](https://github.com/chloedaunjeong/ai-deliveryguard).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph P[Model pipeline]
+    A[UCI dataset] --> B[Snapshot and fixed split<br/>SHA-256 checked]
+    B --> C[Training runs<br/>scikit-learn]
+    C --> D[MLflow tracking<br/>and leakage check]
+    D --> E[Error analysis and<br/>quality gate]
+  end
+  subgraph S[Monitoring signals]
+    F[Compute metrics<br/>estimated cost]
+    G[Network timing<br/>DNS to transfer]
+    H[Serving API<br/>FastAPI]
+    I[Claude API<br/>usage logger]
+  end
+  C -.-> F
+  F --> J[JSONL events]
+  G --> J
+  H --> J
+  I --> J
+  J --> K[Splunk dashboard]
+  E --> L[AI DeliveryGuard<br/>go-live evidence]
+```
+
+## Status at a glance
+
+| Built now | In progress | Planned |
+| --- | --- | --- |
+| Data snapshot, fixed split and hash check | First real runs on the UCI data (on a laptop) | FastAPI serving with latency and error logging (milestone 3) |
+| MLflow run tracking; failed runs kept, not hidden | Error analysis (milestone 2) | Claude API usage logger (milestone 4) |
+| Leakage check | Quality gate and its threshold (milestone 2) | Splunk dashboard (milestone 5) |
+| Compute monitoring with estimated cost | Results and demo video | Quality gate result sent to AI DeliveryGuard (Jan 2027) |
+| Experiment status block (this README) | | Integrations listed under future work |
+| Network timing and probe script | | |
+| Splunk-ready JSONL events; 14 tests | | |
+
 ## Layers covered
 
 | Layer | What is measured | Where |
@@ -49,7 +88,16 @@ If the UCI download fails, download the zip by hand from the dataset page, unzip
 - **Best validation F1** and the **recall on "yes" clients** for that run. "Yes" clients are the class the bank must not miss. The leakage run is excluded.
 - **Training runs completed** and **failed runs.** A run that raises an error is logged as FAILED, with the time it used, instead of crashing the grid.
 - **Error analysis:** Complete once `outputs/error_analysis.json` exists (milestone 2).
-- **Model selection:** Complete once `outputs/quality_gate.json` exists (milestone 2).
+- **Model selection:** Complete once `outputs/quality_gate.json` exists (milestone 2). This marks the recommended candidate, not a release decision.
+
+## Quality gate: why recall, and why 0.60
+
+The gate asks one question before a model moves on: **does it find enough of the clients who would say yes?**
+
+- **Why recall, not accuracy.** About 11% of clients in this dataset subscribed. A model that predicts "no" for everyone is about 89% accurate and finds none of them. Recall on the "yes" class measures what the campaign actually needs.
+- **The business trade-off.** Raising recall means calling more clients. Each missed "yes" is a lost deposit; each false alarm is an agent's call spent on someone who says no, and a client who may be annoyed. So the gate is set together with the precision the team accepts in exchange (how many calls per subscriber they can afford).
+- **The 0.60 value is illustrative.** It is a draft starting point ("find at least 6 in 10 likely subscribers"), not a tested business number. It will be set after the first validation runs, against the precision each candidate gives at that recall, and the reasoning will be recorded as decision D6 in `DECISIONS.md`.
+- **Passing the gate is evidence, not approval.** A pass means the model meets the agreed quality bar. Shipping it still needs governance, deployment readiness and business sign-off.
 
 ## Compute utilization monitoring (compute layer)
 
