@@ -1,6 +1,6 @@
 # AI Experiment Observatory
 
-**Status: in progress (started Dec 2, 2026).** Milestones 0 to 2 are coded; results below will be filled in from real runs.
+**Status: in progress (started Dec 2, 2026).** Milestones 0 to 2 have run on the real UCI data (Dec 4, 2026); the FastAPI service from milestone 3 runs locally. Results are below.
 
 ## Experiment status (AI/ML layer)
 
@@ -11,6 +11,7 @@
 | Candidate models | 11 of 11 tested |
 | Best validation F1 | 0.4851 |
 | Recall on "yes" clients (best-F1 run) | 0.5733 |
+| Recall on "yes" clients (recommended candidate) | 0.6006 |
 | Training runs completed | 16 |
 | Failed runs | 0 |
 | Error analysis | Complete |
@@ -55,14 +56,16 @@ flowchart LR
 
 | Built now | In progress | Planned |
 | --- | --- | --- |
-| Data snapshot, fixed split and hash check | First real runs on the UCI data (on a laptop) | FastAPI serving with latency and error logging (milestone 3) |
-| MLflow run tracking; failed runs kept, not hidden | First real runs, gate and error analysis on the UCI data | Claude API usage logger (milestone 4) |
-| Leakage check | Final gate threshold (decision D6) | Splunk dashboard (milestone 5) |
-| Compute monitoring with estimated cost | Results and demo video | Quality gate result sent to AI DeliveryGuard (Jan 2027) |
-| Experiment status block (this README) | | Integrations listed under future work |
-| Network timing and probe script | | |
-| Splunk-ready JSONL events; 17 tests | | |
-| Selection, error analysis and quality gate script (tested on synthetic data only) | | |
+| Data snapshot, fixed split and hash check | Final gate threshold (decision D6) | Claude API usage logger (milestone 4) |
+| MLflow run tracking; failed runs kept, not hidden | FastAPI service: error events and tests (milestone 3) | Splunk dashboard (milestone 5) |
+| Leakage check, run on the real data | Screenshots and demo video | Quality gate result sent to AI DeliveryGuard (Jan 2027) |
+| Compute monitoring with estimated cost | | Integrations listed under future work |
+| Experiment status block (this README) | | |
+| Network timing and probe script, run on the real hosts | | |
+| Selection, error analysis and quality gate, run on the UCI data | | |
+| One-time test-split evaluation of the recommended candidate | | |
+| Local FastAPI service with per-prediction latency events | | |
+| Splunk-ready JSONL events; 18 tests | | |
 
 ## Layers covered
 
@@ -89,7 +92,7 @@ flowchart LR
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pytest                                     # 17 tests on a synthetic stand-in table and a local test server
+pytest                                     # 18 tests on a synthetic stand-in table and a local test server
 python scripts/01_get_data.py              # download UCI file, freeze snapshot, split
 python scripts/02_run_experiments.py --first-three
 python scripts/02_run_experiments.py --grid
@@ -97,6 +100,8 @@ python scripts/02_run_experiments.py --leakage
 python scripts/03_compare_runs.py          # table of all runs -> outputs/runs.csv
 python scripts/04_network_probe.py --n 10  # network timing for UCI and the Claude API host
 python scripts/05_quality_gate.py          # pick a candidate, check the gate, error analysis
+python scripts/06_final_test.py            # score the recommended candidate on the test split, once
+uvicorn observatory.serving:app            # local API: /health, /schema, /predict
 mlflow ui --backend-store-uri sqlite:///mlflow.db   # open http://127.0.0.1:5000
 ```
 
@@ -185,7 +190,7 @@ When an AI call is slow, the first question is whether the slow part is the netw
 
 Each step lists what to run and what it should show. Screenshots will be added only from real runs; until then each one is marked **[screenshot pending]**.
 
-1. **Set up and test.** Create the venv, install the requirements, run `pytest`. Expect 17 tests to pass. They use a synthetic table, never the real data.
+1. **Set up and test.** Create the venv, install the requirements, run `pytest`. Expect 18 tests to pass. They use a synthetic table, never the real data.
 2. **Freeze the data.** Run `python scripts/01_get_data.py`. It prints the download timing by hop, writes `data/snapshot/manifest.json` with the file's SHA-256, and makes the split. Commit the manifest. **[screenshot pending: manifest]**
 3. **Run the experiments.** Run `02_run_experiments.py` with `--first-three`, then `--grid`, then `--leakage`. Each run prints recall, ROC AUC, time and estimated cost. The leakage run should print `LEAKAGE FLAG`.
 4. **Compare runs.** Run `python scripts/03_compare_runs.py`. It refreshes the status block at the top of this README. Then run `mlflow ui --backend-store-uri sqlite:///mlflow.db` and compare runs at http://127.0.0.1:5000. **[screenshot pending: MLflow comparison]**
@@ -196,7 +201,30 @@ Each step lists what to run and what it should show. Screenshots will be added o
 
 ## Results
 
-_To be filled in from real runs. Nothing here is estimated or invented. Once the first runs exist, this section will state the recommended candidate, its actual validation recall against the agreed threshold, whether the gate passed, the weakest segments from the error analysis, and the limits. For example: "The recommended candidate reached recall X against the agreed 0.60, so the gate failed."_
+First real runs on the UCI data, Dec 4, 2026, on one laptop. Every number below comes from `outputs/` and MLflow; none is estimated except cost.
+
+**Recommended candidate: Random Forest** (`class_weight="balanced_subsample"`, `max_depth=6`, 200 trees; run `a4a3b9049980`).
+
+- **Selection rule.** The recall gate is a requirement: among the honest runs that reach it, the one with the best validation F1 is recommended. 4 of the 15 honest runs reach recall 0.60.
+- **Quality gate: passed, narrowly.** Validation recall 0.6006 against the 0.60 draft threshold (decision D6 pending).
+- **The best-F1 run did not pass.** A deeper Random Forest had the best validation F1 (0.485) but recall 0.573, so it was not recommended.
+- **A simpler model is almost as good.** Logistic regression with balanced class weights reached recall 0.609 and F1 0.437, against 0.441 for the pick.
+- **Leakage check works.** With `duration` included, recall jumps to 0.922 and ROC AUC to 0.949, and the run is flagged and excluded.
+
+| Split | Recall | Precision | F1 | ROC AUC | PR AUC |
+| --- | --- | --- | --- | --- | --- |
+| Validation | 0.601 | 0.348 | 0.441 | 0.786 | |
+| Test (scored once) | 0.655 | 0.372 | 0.475 | 0.809 | 0.484 |
+
+**What it means for the campaign (validation).** The model found 418 of the 696 clients who said yes and missed 278. It flagged 784 clients who said no. That is about 2.9 calls per subscriber found.
+
+**Where it misses most (recall on "yes" clients, validation).** May contacts 0.21, blue-collar jobs 0.28, telephone (not cellular) contact 0.31, July contacts 0.39, services jobs 0.40.
+
+**Compute (estimated).** 16 runs, 0 failed. 57 s of CPU time in total, 424 MB peak memory, about USD 0.0004 if priced on AWS m5.large, 0.86% of the placeholder budget. 3 of the 16 runs are repeats, because `--first-three` and `--grid` overlap.
+
+**Network (median per request).** UCI host: 216 ms in total, with 102 ms of it time to first byte. Claude API host: 190 ms in total, with 141 ms time to first byte, so the server, not the path, is the largest part. The first 2 of 13 UCI requests failed certificate verification on this Mac's Python; they are kept in the log.
+
+**Limits.** One split, one seed, one laptop. The test split was used once, after selection. The 0.60 threshold is still a draft, and the pick clears it by 0.0006, so a different seed could flip the gate.
 
 ## Data and security
 
