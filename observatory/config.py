@@ -23,7 +23,6 @@ LEAKY_FEATURES = ["duration"]
 SEED = 42
 SPLIT = {"train": 0.70, "validation": 0.15, "test": 0.15}
 SPLIT_POLICY = "stratified-random-70-15-15-seed42"
-MIN_VALIDATION_RECALL = 0.60
 
 EXPERIMENT_NAME = "bank-marketing-call-campaign"
 
@@ -48,12 +47,13 @@ COST_REFERENCE = {
 COMPUTE_BUDGET_USD = 0.05
 
 # --- Quality gate ------------------------------------------------------------
-# The gate checks the recommended candidate (best validation F1 among honest
-# runs) against one agreed bar. 0.60 is an ILLUSTRATIVE DRAFT: set the real value
+# Selection rule A: the gate is a requirement. Among honest runs that reach it,
+# the one with the best validation F1 is recommended; if none do, the best-F1 run
+# is reported with a failed gate. 0.60 is an ILLUSTRATIVE DRAFT: set the real value
 # after the first validation runs and record why in DECISIONS.md (D6).
 QUALITY_GATE = {
     "metric": "val_recall",
     "threshold": 0.60,
     "threshold_status": "illustrative draft (decision D6 pending)",
-    "selection_rule": "highest validation F1 among finished runs without leakage, baseline included",
+    "selection_rule": "highest validation F1 among finished runs without leakage that meet the gate (baseline included); if none meet it, the best-F1 run, reported as failed",
 }

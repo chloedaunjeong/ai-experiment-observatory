@@ -121,7 +121,11 @@ def decide(table: pd.DataFrame, manifest: dict, gate: dict | None = None) -> dic
     gate = gate or config.QUALITY_GATE
     if table.empty:
         raise ValueError("No finished runs without leakage. Run scripts/02_run_experiments.py first.")
-    pick = table.iloc[0]  # sorted by validation F1
+    # Rule A (decision D6): the gate is a requirement. Among runs that reach it,
+    # pick the best validation F1. If none reach it, report the best-F1 run as a
+    # failed gate so the result is never hidden.
+    passing = table[table["passes_gate"]]
+    pick = passing.iloc[0] if not passing.empty else table.iloc[0]  # both sorted by F1
     value = float(pick[gate["metric"]]) if gate["metric"] in pick else float(pick["val_recall"])
     return {
         # Contract read by AI DeliveryGuard: run_id, metric, threshold, value, passed, decided_at

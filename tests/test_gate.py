@@ -27,7 +27,9 @@ def test_gate_contract_and_outputs(project):
         assert isinstance(rec[key], typ), key
     assert rec["passed"] == (rec["value"] >= rec["threshold"])
     assert rec["data_source"] == "synthetic"
-    assert rec["run_id"] == table.iloc[0]["observatory_run_id"]
+    passing = table[table["passes_gate"]]
+    expected = (passing if not passing.empty else table).iloc[0]["observatory_run_id"]
+    assert rec["run_id"] == expected
     errors = gate.error_analysis(rec["mlflow_run_id"])
     cm = errors["confusion_matrix"]
     assert cm["tp"] + cm["fn"] + cm["fp"] + cm["tn"] == len(load_splits()[0]["validation"])
@@ -49,3 +51,16 @@ def test_data_source_label():
     assert gate.data_source({"source": "synthetic test fixture"}) == "synthetic"
     assert gate.data_source({"source": "/x.csv", "rows": 41188, "file": config.CSV_NAME}) == "uci"
     assert gate.data_source({"source": "/x.csv", "rows": 1200, "file": config.CSV_NAME}) == "unverified"
+
+
+def test_rule_a_prefers_best_f1_among_runs_that_pass():
+    import pandas as pd
+    table = pd.DataFrame({
+        "observatory_run_id": ["hi_f1_fails", "passes_lower_f1", "passes_lowest_f1"],
+        "mlflow_run_id": ["m1", "m2", "m3"], "algorithm": ["rf", "rf", "lr"], "config_key": ["a", "b", "c"],
+        "val_recall": [0.57, 0.60, 0.61], "val_precision": [0.42, 0.35, 0.34], "val_f1": [0.48, 0.44, 0.43],
+        "passes_gate": [False, True, True],
+    })
+    rec = gate.decide(table, {"sha256": "x", "source": "synthetic"})
+    assert rec["run_id"] == "passes_lower_f1" and rec["passed"] is True
+    assert rec["runs_passing_gate"] == 2

@@ -41,8 +41,10 @@ def experiment_status(runs: pd.DataFrame, compute: dict, output_dir: Path | None
     if gate_file.exists():
         gate = json.loads(gate_file.read_text())
         selection = f"Complete (run {gate.get('run_id')}, gate {'passed' if gate.get('passed') else 'failed'})"
+        recommended_recall = gate.get("value")
     else:
         selection = "Pending"
+        recommended_recall = None
 
     return {
         "baseline_model": "Complete" if len(baseline_runs) else "Not run",
@@ -53,6 +55,7 @@ def experiment_status(runs: pd.DataFrame, compute: dict, output_dir: Path | None
         "positive_class_recall_of_best": round(float(best["recall"].iloc[0]), 4) if len(best) else None,
         "training_runs_completed": int(len(ok)),
         "failed_runs": int(runs["failed"].fillna(0).sum()),
+        "recommended_candidate_recall": recommended_recall,
         "error_analysis": "Complete" if error_file.exists() else "Not started",
         "model_selection": selection,
         "cpu_time_total_s": compute.get("cpu_time_total_s"),
@@ -70,6 +73,7 @@ def as_markdown(status: dict, compute: dict) -> str:
         ("Candidate models", status["candidate_models"]),
         ("Best validation F1", v(status["best_validation_f1"])),
         ("Recall on \"yes\" clients (best-F1 run)", v(status["positive_class_recall_of_best"])),
+        ("Recall on \"yes\" clients (recommended candidate)", v(status.get("recommended_candidate_recall"))),
         ("Training runs completed", status["training_runs_completed"]),
         ("Failed runs", status["failed_runs"]),
         ("Error analysis", status["error_analysis"]),
