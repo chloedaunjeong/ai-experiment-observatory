@@ -1,0 +1,251 @@
+{
+  "mlflow_run_id": "96e58233cdb243a5871c096dffd0c2de",
+  "split": "validation",
+  "decision_threshold": 0.5,
+  "dataset_sha256": "74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8",
+  "confusion_matrix": {
+    "tp": 418,
+    "fn": 278,
+    "fp": 784,
+    "tn": 4699
+  },
+  "recall": 0.6006,
+  "precision": 0.3478,
+  "calls_per_subscriber_found": 2.88,
+  "segments_min_yes_clients": 20,
+  "recall_by_segment": [
+    {
+      "feature": "contact",
+      "value": "cellular",
+      "yes_clients": 571,
+      "missed": 192,
+      "recall": 0.6637
+    },
+    {
+      "feature": "contact",
+      "value": "telephone",
+      "yes_clients": 125,
+      "missed": 86,
+      "recall": 0.312
+    },
+    {
+      "feature": "poutcome",
+      "value": "failure",
+      "yes_clients": 99,
+      "missed": 23,
+      "recall": 0.7677
+    },
+    {
+      "feature": "poutcome",
+      "value": "nonexistent",
+      "yes_clients": 473,
+      "missed": 255,
+      "recall": 0.4609
+    },
+    {
+      "feature": "poutcome",
+      "value": "success",
+      "yes_clients": 124,
+      "missed": 0,
+      "recall": 1.0
+    },
+    {
+      "feature": "month",
+      "value": "apr",
+      "yes_clients": 75,
+      "missed": 4,
+      "recall": 0.9467
+    },
+    {
+      "feature": "month",
+      "value": "aug",
+      "yes_clients": 95,
+      "missed": 40,
+      "recall": 0.5789
+    },
+    {
+      "feature": "month",
+      "value": "jul",
+      "yes_clients": 92,
+      "missed": 56,
+      "recall": 0.3913
+    },
+    {
+      "feature": "month",
+      "value": "jun",
+      "yes_clients": 89,
+      "missed": 37,
+      "recall": 0.5843
+    },
+    {
+      "feature": "month",
+      "value": "mar",
+      "yes_clients": 41,
+      "missed": 0,
+      "recall": 1.0
+    },
+    {
+      "feature": "month",
+      "value": "may",
+      "yes_clients": 126,
+      "missed": 100,
+      "recall": 0.2063
+    },
+    {
+      "feature": "month",
+      "value": "nov",
+      "yes_clients": 78,
+      "missed": 40,
+      "recall": 0.4872
+    },
+    {
+      "feature": "month",
+      "value": "oct",
+      "yes_clients": 43,
+      "missed": 0,
+      "recall": 1.0
+    },
+    {
+      "feature": "month",
+      "value": "sep",
+      "yes_clients": 44,
+      "missed": 0,
+      "recall": 1.0
+    },
+    {
+      "feature": "job",
+      "value": "admin.",
+      "yes_clients": 189,
+      "missed": 59,
+      "recall": 0.6878
+    },
+    {
+      "feature": "job",
+      "value": "blue-collar",
+      "yes_clients": 107,
+      "missed": 77,
+      "recall": 0.2804
+    },
+    {
+      "feature": "job",
+      "value": "management",
+      "yes_clients": 51,
+      "missed": 24,
+      "recall": 0.5294
+    },
+    {
+      "feature": "job",
+      "value": "retired",
+      "yes_clients": 60,
+      "missed": 6,
+      "recall": 0.9
+    },
+    {
+      "feature": "job",
+      "value": "self-employed",
+      "yes_clients": 26,
+      "missed": 12,
+      "recall": 0.5385
+    },
+    {
+      "feature": "job",
+      "value": "services",
+      "yes_clients": 52,
+      "missed": 31,
+      "recall": 0.4038
+    },
+    {
+      "feature": "job",
+      "value": "student",
+      "yes_clients": 52,
+      "missed": 4,
+      "recall": 0.9231
+    },
+    {
+      "feature": "job",
+      "value": "technician",
+      "yes_clients": 91,
+      "missed": 37,
+      "recall": 0.5934
+    },
+    {
+      "feature": "job",
+      "value": "unemployed",
+      "yes_clients": 22,
+      "missed": 4,
+      "recall": 0.8182
+    },
+    {
+      "feature": "age_band",
+      "value": "30-39",
+      "yes_clients": 260,
+      "missed": 120,
+      "recall": 0.5385
+    },
+    {
+      "feature": "age_band",
+      "value": "40-49",
+      "yes_clients": 111,
+      "missed": 58,
+      "recall": 0.4775
+    },
+    {
+      "feature": "age_band",
+      "value": "50-59",
+      "yes_clients": 113,
+      "missed": 49,
+      "recall": 0.5664
+    },
+    {
+      "feature": "age_band",
+      "value": "60+",
+      "yes_clients": 60,
+      "missed": 1,
+      "recall": 0.9833
+    },
+    {
+      "feature": "age_band",
+      "value": "<30",
+      "yes_clients": 152,
+      "missed": 50,
+      "recall": 0.6711
+    }
+  ],
+  "weakest_segments": [
+    {
+      "feature": "month",
+      "value": "may",
+      "yes_clients": 126,
+      "missed": 100,
+      "recall": 0.2063
+    },
+    {
+      "feature": "job",
+      "value": "blue-collar",
+      "yes_clients": 107,
+      "missed": 77,
+      "recall": 0.2804
+    },
+    {
+      "feature": "contact",
+      "value": "telephone",
+      "yes_clients": 125,
+      "missed": 86,
+      "recall": 0.312
+    },
+    {
+      "feature": "month",
+      "value": "jul",
+      "yes_clients": 92,
+      "missed": 56,
+      "recall": 0.3913
+    },
+    {
+      "feature": "job",
+      "value": "services",
+      "yes_clients": 52,
+      "missed": 31,
+      "recall": 0.4038
+    }
+  ]
+}

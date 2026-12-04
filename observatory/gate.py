@@ -152,16 +152,14 @@ def decide(table: pd.DataFrame, manifest: dict, gate: dict | None = None) -> dic
     }
 
 
-UCI_ROWS = 41188  # bank-additional-full.csv
-
-
 def data_source(manifest: dict) -> str:
-    """"uci" only when the snapshot looks like the real UCI file; anything else
-    is labelled so that DeliveryGuard never shows it as a real result."""
+    """"uci" only when the snapshot's SHA-256 matches the known UCI file. Row count
+    and file name are not enough: another file could share them. Anything else is
+    labelled so that DeliveryGuard never shows it as a real result."""
     source = str(manifest.get("source", "")).lower()
     if "synthetic" in source:
         return "synthetic"
-    if manifest.get("rows") == UCI_ROWS and manifest.get("file") == config.CSV_NAME:
+    if str(manifest.get("sha256", "")).lower() == config.UCI_SHA256:
         return "uci"
     return "unverified"
 

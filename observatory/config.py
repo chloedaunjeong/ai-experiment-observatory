@@ -11,6 +11,9 @@ OUTPUT_DIR = ROOT / "outputs"
 # Official source: UCI Machine Learning Repository, dataset 222 (CC BY 4.0).
 UCI_ZIP_URL = "https://archive.ics.uci.edu/static/public/222/bank+marketing.zip"
 CSV_NAME = "bank-additional-full.csv"  # 41,188 rows, 20 inputs, target "y"
+# SHA-256 of bank-additional-full.csv as downloaded from the UCI page on Dec 4, 2026
+# (also in data/snapshot/manifest.json). A file is labelled "uci" only if it matches.
+UCI_SHA256 = "74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8"
 
 TARGET = "y"
 POSITIVE_LABEL = "yes"

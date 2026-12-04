@@ -4,7 +4,11 @@ data/snapshot/*.csv
 mlflow.db
 mlruns/
 mlartifacts/
-outputs/
+outputs/*
+# Small machine-readable reports from the real run are committed so readers can inspect them.
+!outputs/quality_gate.json
+!outputs/error_analysis.json
+!outputs/final_test_metrics.json
 .env
 .venv/
 venv/

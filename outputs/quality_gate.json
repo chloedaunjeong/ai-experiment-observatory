@@ -1,0 +1,21 @@
+{
+  "run_id": "a4a3b9049980",
+  "metric": "val_recall",
+  "threshold": 0.6,
+  "value": 0.6006,
+  "passed": true,
+  "decided_at": "2026-12-04T08:16:42+00:00",
+  "event_id": "d8cc1980f6b24885bf9f32be48f2f48b",
+  "mlflow_run_id": "96e58233cdb243a5871c096dffd0c2de",
+  "algorithm": "random_forest",
+  "config_key": "random_forest{\"class_weight\": \"balanced_subsample\", \"max_depth\": 6, \"n_estimators\": 200}",
+  "precision": 0.3478,
+  "f1": 0.4405,
+  "split": "validation",
+  "selection_rule": "highest validation F1 among finished runs without leakage that meet the gate (baseline included); if none meet it, the best-F1 run, reported as failed",
+  "threshold_status": "illustrative draft (decision D6 pending)",
+  "candidates_evaluated": 15,
+  "runs_passing_gate": 4,
+  "dataset_sha256": "74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8",
+  "data_source": "uci"
+}
