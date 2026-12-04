@@ -23,6 +23,7 @@ LEAKY_FEATURES = ["duration"]
 SEED = 42
 SPLIT = {"train": 0.70, "validation": 0.15, "test": 0.15}
 SPLIT_POLICY = "stratified-random-70-15-15-seed42"
+MIN_VALIDATION_RECALL = 0.60
 
 EXPERIMENT_NAME = "bank-marketing-call-campaign"
 
